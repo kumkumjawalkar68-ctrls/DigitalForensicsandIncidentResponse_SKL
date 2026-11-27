@@ -32,11 +32,12 @@ pip install -e ".[dev]"
 ## Architecture packages
 
 ```bash
-# Patient Zero (browser / downloads / shortcuts — read-only)
+# Patient Zero (browser / downloads / LNK / Sysmon EVTX — read-only)
 python -m modules.patient_zero \
   --evidence-dir sample-evidence/case01/patient_zero \
   --output-dir reports/case01/patient_zero \
-  --case-id CASE01
+  --case-id CASE01 \
+  --verbose
 
 # Timeline Constructor
 pz-timeline \
@@ -45,6 +46,8 @@ pz-timeline \
   sample-evidence/downloads.json \
   --report reports/timeline.md
 ```
+
+Endpoint behaviour docs: `docs/patient_zero_behaviour.md`.
 
 ## Preserved case CLI (`pz`)
 

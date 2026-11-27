@@ -15,7 +15,9 @@ from typing import Any
 
 from common.evidence import EvidenceManifest
 from common.timeline_schema import Finding, TimelineEvent
+from modules.patient_zero.behaviour import BehaviourAnalysis
 from modules.patient_zero.correlation import CorrelationHit
+from modules.patient_zero.process_tree import ProcessTreeResult, render_tree_lines
 
 
 def write_patient_zero_outputs(
@@ -28,6 +30,8 @@ def write_patient_zero_outputs(
     evidence_manifest: EvidenceManifest,
     warnings: list[str],
     sources_examined: list[str],
+    process_tree: ProcessTreeResult | None = None,
+    behaviour: BehaviourAnalysis | None = None,
 ) -> dict[str, Path]:
     """Write the standard Patient Zero report bundle.
 
@@ -43,6 +47,9 @@ def write_patient_zero_outputs(
     findings_json = root / "findings.json"
     manifest_json = root / "evidence_manifest.json"
     summary_md = root / "summary.md"
+    process_tree_json = root / "process_tree.json"
+    process_inventory_csv = root / "process_inventory.csv"
+    behaviour_json = root / "behaviour_findings.json"
 
     events_json.write_text(
         json.dumps([_event_dict(event) for event in events], indent=2) + "\n",
@@ -58,6 +65,47 @@ def write_patient_zero_outputs(
         json.dumps(_manifest_dict(evidence_manifest), indent=2) + "\n",
         encoding="utf-8",
     )
+
+    written: dict[str, Path] = {
+        "events.json": events_json,
+        "events.csv": events_csv,
+        "findings.json": findings_json,
+        "evidence_manifest.json": manifest_json,
+        "summary.md": summary_md,
+    }
+
+    if process_tree is not None:
+        process_tree_json.write_text(
+            json.dumps(process_tree.as_dict(), indent=2) + "\n",
+            encoding="utf-8",
+        )
+        _write_process_inventory_csv(process_tree, process_inventory_csv)
+        written["process_tree.json"] = process_tree_json
+        written["process_inventory.csv"] = process_inventory_csv
+
+    if behaviour is not None:
+        behaviour_json.write_text(
+            json.dumps(
+                [
+                    {
+                        "rule": item.rule,
+                        "title": item.title,
+                        "explanation": item.explanation,
+                        "confidence": item.confidence,
+                        "process_key": item.process_key,
+                        "event_ids": item.event_ids,
+                        "source_paths": item.source_paths,
+                        "evidence_class": item.evidence_class,
+                    }
+                    for item in behaviour.findings
+                ],
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        written["behaviour_findings.json"] = behaviour_json
+
     summary_md.write_text(
         build_summary_markdown(
             case_id=case_id,
@@ -67,16 +115,12 @@ def write_patient_zero_outputs(
             evidence_manifest=evidence_manifest,
             warnings=warnings,
             sources_examined=sources_examined,
+            process_tree=process_tree,
+            behaviour=behaviour,
         ),
         encoding="utf-8",
     )
-    return {
-        "events.json": events_json,
-        "events.csv": events_csv,
-        "findings.json": findings_json,
-        "evidence_manifest.json": manifest_json,
-        "summary.md": summary_md,
-    }
+    return written
 
 
 def write_patient_zero_report(
@@ -124,6 +168,8 @@ def build_summary_markdown(
     evidence_manifest: EvidenceManifest,
     warnings: list[str],
     sources_examined: list[str],
+    process_tree: ProcessTreeResult | None = None,
+    behaviour: BehaviourAnalysis | None = None,
 ) -> str:
     visits = [event for event in events if event.action == "url_visited"]
     downloads = [event for event in events if event.action == "file_downloaded"]
@@ -131,6 +177,11 @@ def build_summary_markdown(
         event
         for event in events
         if event.action in {"shortcut_opened", "shortcut_metadata_only"}
+    ]
+    endpoint = [
+        event
+        for event in events
+        if event.source in {"sysmon", "windows_security"}
     ]
 
     lines = [
@@ -171,6 +222,33 @@ def build_summary_markdown(
             f"- Shortcut events: {len(lnks)}",
             f"- Metadata-only (unparsed) shortcuts: {sum(1 for event in lnks if event.action == 'shortcut_metadata_only')}",
             "",
+            "## Endpoint / Sysmon activity summary",
+            "",
+            f"- Endpoint timeline events: {len(endpoint)}",
+            f"- Process inventory size: {len(process_tree.nodes) if process_tree else 0}",
+            f"- Behavioural findings: {len(behaviour.findings) if behaviour else 0}",
+            "",
+            "## Process trees",
+            "",
+        ]
+    )
+    if process_tree and process_tree.nodes:
+        for line in render_tree_lines(process_tree):
+            lines.append(f"- `{line}`")
+    else:
+        lines.append("- No process-create evidence was available in the imported logs.")
+
+    lines.extend(
+        [
+            "",
+            "## Network / DNS / file / registry activity",
+            "",
+            f"- Network connect events: {sum(1 for event in endpoint if event.action == 'network_connect')}",
+            f"- DNS query events: {sum(1 for event in endpoint if event.action == 'dns_query')}",
+            f"- File create events: {sum(1 for event in endpoint if event.action == 'file_create')}",
+            f"- Registry events: {sum(1 for event in endpoint if event.action == 'registry_event')}",
+            f"- Process terminate events: {sum(1 for event in endpoint if event.action == 'process_terminate')}",
+            "",
             "## Potential initial access sequences",
             "",
         ]
@@ -190,6 +268,15 @@ def build_summary_markdown(
                 "",
             ]
         )
+
+    lines.extend(["## Behavioural findings", ""])
+    if behaviour and behaviour.findings:
+        for item in behaviour.findings:
+            lines.append(
+                f"- **{item.title}** [{item.evidence_class}/{item.confidence}]: {item.explanation}"
+            )
+    else:
+        lines.append("- No behavioural review rules matched.")
 
     lines.extend(["## Supporting findings", ""])
     if not findings:
@@ -219,16 +306,17 @@ def build_summary_markdown(
             "## Limitations",
             "",
             "- Analysis is limited to imported forensic artefacts.",
+            "- Absence of a Sysmon event type is not proof that activity did not occur.",
             "- Correlation does not prove that phishing or malware execution occurred.",
-            "- Suspicious-download flags are transparent heuristics for analyst review.",
-            "- No external network enrichment was performed.",
+            "- Behavioural rules are explainable heuristics for analyst review, not verdicts.",
+            "- No live Windows process inspection and no external network enrichment.",
             "- Shortcut targets and downloaded files were not executed.",
             "",
             "## Analyst interpretation",
             "",
-            "Treat correlated sequences as **potential initial-access activity requiring "
-            "analyst validation**. Confirm with additional host/network evidence before "
-            "concluding that phishing or successful exploitation took place.",
+            "Distinguish **directly observed** evidence, **correlated** evidence, and "
+            "**hypotheses**. Treat correlated sequences as requiring analyst validation "
+            "before concluding phishing or successful malware execution.",
             "",
             "## Evidence manifest summary",
             "",
@@ -290,6 +378,57 @@ def _write_events_csv(events: list[TimelineEvent], path: Path) -> None:
 
 def _event_dict(event: TimelineEvent) -> dict[str, Any]:
     return event.model_dump(mode="json")
+
+
+def _write_process_inventory_csv(tree: ProcessTreeResult, path: Path) -> None:
+    fieldnames = [
+        "process_key",
+        "process_guid",
+        "process_id",
+        "process_name",
+        "image",
+        "command_line",
+        "parent_key",
+        "parent_resolved",
+        "parent_process_guid",
+        "parent_process_id",
+        "parent_image",
+        "created_utc",
+        "terminated_utc",
+        "user",
+        "hashes",
+        "unresolved_reason",
+        "source_event_ids",
+        "source_paths",
+    ]
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fieldnames)
+        writer.writeheader()
+        for key, node in tree.nodes.items():
+            writer.writerow(
+                {
+                    "process_key": key,
+                    "process_guid": node.process_guid,
+                    "process_id": node.process_id,
+                    "process_name": node.process_name,
+                    "image": node.image,
+                    "command_line": node.command_line,
+                    "parent_key": node.parent_key or "",
+                    "parent_resolved": str(node.parent_resolved),
+                    "parent_process_guid": node.parent_process_guid,
+                    "parent_process_id": node.parent_process_id,
+                    "parent_image": node.parent_image,
+                    "created_utc": node.created_utc.isoformat() if node.created_utc else "",
+                    "terminated_utc": (
+                        node.terminated_utc.isoformat() if node.terminated_utc else ""
+                    ),
+                    "user": node.user,
+                    "hashes": node.hashes,
+                    "unresolved_reason": node.unresolved_reason,
+                    "source_event_ids": ",".join(node.source_event_ids),
+                    "source_paths": " | ".join(node.source_paths),
+                }
+            )
 
 
 def _manifest_dict(manifest: EvidenceManifest) -> dict[str, Any]:

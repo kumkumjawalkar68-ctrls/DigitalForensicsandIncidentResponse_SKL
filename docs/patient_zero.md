@@ -29,8 +29,12 @@ Outputs written under `--output-dir`:
 2. `browser_parser` → visit events (Chromium timestamps → UTC)
 3. `download_parser` → download events + URL chains + explainable suspicion flags
 4. `lnk_parser` → LnkParse3 metadata (or hash/fs fallback with warnings)
-5. `correlation` → visit → download → LNK sequences for analyst validation
-6. `reporting` → offline report bundle
+5. `evtx_ingest` + `sysmon_events` → offline Sysmon/Security EVTX (or lab JSON/XML)
+6. `process_tree` + `behaviour` → process trees and explainable endpoint findings
+7. `correlation` → visit → download → LNK (+ download/image) sequences
+8. `reporting` → offline report bundle including `process_tree.json`
+
+See also `docs/patient_zero_behaviour.md`.
 
 ## Safety
 

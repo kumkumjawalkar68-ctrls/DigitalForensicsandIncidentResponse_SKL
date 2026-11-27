@@ -34,7 +34,7 @@ DEFAULT_SUPPORTED_SUFFIXES = frozenset(
         ".sqlite",
         ".sqlite3",
     }
-)
+)  # includes Windows EVTX exports for offline Sysmon analysis
 
 
 @dataclass(frozen=True)

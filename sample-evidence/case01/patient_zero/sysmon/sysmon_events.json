@@ -1,0 +1,135 @@
+{
+  "note": "SYNTHETIC lab fixture for offline tests. Not genuine malware telemetry. Mirrors Sysmon field names so parsers can be validated without fabricating binary EVTX parse success.",
+  "events": [
+    {
+      "event_id": "1",
+      "provider": "Microsoft-Windows-Sysmon",
+      "computer": "WIN11-LAB",
+      "timestamp_utc": "2024-03-10T08:15:00Z",
+      "record_id": "1001",
+      "fields": {
+        "ProcessGuid": "{11111111-1111-1111-1111-111111111111}",
+        "ProcessId": "4000",
+        "Image": "C:\\Users\\jdoe\\Downloads\\test_malware.exe",
+        "CommandLine": "test_malware.exe --lab",
+        "ParentProcessGuid": "{00000000-0000-0000-0000-000000000001}",
+        "ParentProcessId": "1200",
+        "ParentImage": "C:\\Windows\\explorer.exe",
+        "User": "WIN11-LAB\\jdoe",
+        "Hashes": "SHA256=dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      }
+    },
+    {
+      "event_id": "1",
+      "provider": "Microsoft-Windows-Sysmon",
+      "computer": "WIN11-LAB",
+      "timestamp_utc": "2024-03-10T08:15:05Z",
+      "record_id": "1002",
+      "fields": {
+        "ProcessGuid": "{22222222-2222-2222-2222-222222222222}",
+        "ProcessId": "4100",
+        "Image": "C:\\Users\\jdoe\\AppData\\Local\\Temp\\helper.exe",
+        "CommandLine": "helper.exe",
+        "ParentProcessGuid": "{11111111-1111-1111-1111-111111111111}",
+        "ParentProcessId": "4000",
+        "ParentImage": "C:\\Users\\jdoe\\Downloads\\test_malware.exe",
+        "User": "WIN11-LAB\\jdoe",
+        "Hashes": "SHA256=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      }
+    },
+    {
+      "event_id": "1",
+      "provider": "Microsoft-Windows-Sysmon",
+      "computer": "WIN11-LAB",
+      "timestamp_utc": "2024-03-10T08:15:10Z",
+      "record_id": "1003",
+      "fields": {
+        "ProcessGuid": "{33333333-3333-3333-3333-333333333333}",
+        "ProcessId": "4200",
+        "Image": "C:\\Windows\\System32\\cmd.exe",
+        "CommandLine": "cmd.exe /c whoami",
+        "ParentProcessGuid": "{22222222-2222-2222-2222-222222222222}",
+        "ParentProcessId": "4100",
+        "ParentImage": "C:\\Users\\jdoe\\AppData\\Local\\Temp\\helper.exe",
+        "User": "WIN11-LAB\\jdoe",
+        "Hashes": "SHA256=ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      }
+    },
+    {
+      "event_id": "3",
+      "provider": "Microsoft-Windows-Sysmon",
+      "computer": "WIN11-LAB",
+      "timestamp_utc": "2024-03-10T08:15:12Z",
+      "record_id": "1004",
+      "fields": {
+        "ProcessGuid": "{22222222-2222-2222-2222-222222222222}",
+        "ProcessId": "4100",
+        "Image": "C:\\Users\\jdoe\\AppData\\Local\\Temp\\helper.exe",
+        "User": "WIN11-LAB\\jdoe",
+        "Protocol": "tcp",
+        "DestinationIp": "203.0.113.50",
+        "DestinationPort": "443",
+        "Initiated": "true"
+      }
+    },
+    {
+      "event_id": "22",
+      "provider": "Microsoft-Windows-Sysmon",
+      "computer": "WIN11-LAB",
+      "timestamp_utc": "2024-03-10T08:15:11Z",
+      "record_id": "1005",
+      "fields": {
+        "ProcessGuid": "{22222222-2222-2222-2222-222222222222}",
+        "ProcessId": "4100",
+        "Image": "C:\\Users\\jdoe\\AppData\\Local\\Temp\\helper.exe",
+        "User": "WIN11-LAB\\jdoe",
+        "QueryName": "lab-callback.example",
+        "QueryStatus": "0",
+        "QueryResults": "203.0.113.50"
+      }
+    },
+    {
+      "event_id": "11",
+      "provider": "Microsoft-Windows-Sysmon",
+      "computer": "WIN11-LAB",
+      "timestamp_utc": "2024-03-10T08:15:04Z",
+      "record_id": "1006",
+      "fields": {
+        "ProcessGuid": "{11111111-1111-1111-1111-111111111111}",
+        "ProcessId": "4000",
+        "Image": "C:\\Users\\jdoe\\Downloads\\test_malware.exe",
+        "TargetFilename": "C:\\Users\\jdoe\\AppData\\Local\\Temp\\helper.exe",
+        "User": "WIN11-LAB\\jdoe"
+      }
+    },
+    {
+      "event_id": "13",
+      "provider": "Microsoft-Windows-Sysmon",
+      "computer": "WIN11-LAB",
+      "timestamp_utc": "2024-03-10T08:15:20Z",
+      "record_id": "1007",
+      "fields": {
+        "ProcessGuid": "{11111111-1111-1111-1111-111111111111}",
+        "ProcessId": "4000",
+        "Image": "C:\\Users\\jdoe\\Downloads\\test_malware.exe",
+        "EventType": "SetValue",
+        "TargetObject": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\LabTest",
+        "Details": "C:\\Users\\jdoe\\Downloads\\test_malware.exe",
+        "User": "WIN11-LAB\\jdoe"
+      }
+    },
+    {
+      "event_id": "5",
+      "provider": "Microsoft-Windows-Sysmon",
+      "computer": "WIN11-LAB",
+      "timestamp_utc": "2024-03-10T08:16:00Z",
+      "record_id": "1008",
+      "fields": {
+        "ProcessGuid": "{33333333-3333-3333-3333-333333333333}",
+        "ProcessId": "4200",
+        "Image": "C:\\Windows\\System32\\cmd.exe",
+        "User": "WIN11-LAB\\jdoe"
+      }
+    }
+  ]
+}
