@@ -1,0 +1,17 @@
+# Runtime dependencies for DigitalForensicsandIncidentResponse_SKL
+# Mirrors [project].dependencies in pyproject.toml (Python >=3.12).
+# Install on Kali / macOS:
+#   python3 -m venv .venv && source .venv/bin/activate
+#   python3 -m pip install -r requirements.txt
+#
+# For pytest and editable install of console scripts (pz, pz-patient-zero):
+#   python3 -m pip install -e ".[dev]"
+#
+# Standard library only (not listed): json, sqlite3, xml.etree, csv, hashlib,
+# pathlib, datetime, logging, uuid, tempfile, shutil, os, re, dataclasses, typing
+
+typer>=0.12.5
+rich>=13.7.0
+pydantic>=2.6.0
+python-evtx>=0.8.1
+LnkParse3>=1.4.0
