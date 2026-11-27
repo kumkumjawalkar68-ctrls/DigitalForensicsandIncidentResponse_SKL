@@ -1,0 +1,13 @@
+{
+  "downloads": [
+    {
+      "target_path": "C:\\Users\\jdoe\\Downloads\\Invoice_88421.lnk",
+      "url": "https://vendor-secure-mail.example/files/Invoice_88421.lnk",
+      "start_time_utc": "2024-03-10T08:11:00Z",
+      "user": "jdoe",
+      "host": "WORKSTATION01",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "mime_type": "application/x-ms-shortcut"
+    }
+  ]
+}

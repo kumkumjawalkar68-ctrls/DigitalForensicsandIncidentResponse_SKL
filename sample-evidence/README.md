@@ -7,11 +7,10 @@ parses metadata only and must never launch suspicious files.
 
 ## Suggested lab files
 
-| File | Purpose |
+| Path | Purpose |
 |------|---------|
 | `browser_visits.json` | Synthetic browser visit export |
 | `downloads.json` | Synthetic download history export |
-| `*.lnk` | Windows shortcut metadata samples (optional) |
+| `case01/patient_zero/` | Full Patient Zero lab tree (Chrome History + placeholder LNK) |
 
-Related lab JSON already lives in `../samples/` and is preserved for the `pz`
-CLI walkthroughs.
+Related lab JSON also lives in `../samples/` for the preserved `pz` CLI.

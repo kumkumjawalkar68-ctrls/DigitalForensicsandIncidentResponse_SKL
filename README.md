@@ -33,11 +33,10 @@ pip install -e ".[dev]"
 
 ```bash
 # Patient Zero (browser / downloads / shortcuts — read-only)
-pz-patient-zero \
-  --indicator Invoice_88421.lnk \
-  --browser-history sample-evidence/browser_visits.json \
-  --downloads sample-evidence/downloads.json \
-  --report reports/patient_zero.md
+python -m modules.patient_zero \
+  --evidence-dir sample-evidence/case01/patient_zero \
+  --output-dir reports/case01/patient_zero \
+  --case-id CASE01
 
 # Timeline Constructor
 pz-timeline \

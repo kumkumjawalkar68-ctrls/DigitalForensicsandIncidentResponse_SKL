@@ -20,6 +20,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
+lnk = ["LnkParse3>=1.4.0"]
 
 [project.scripts]
 pz = "pz.cli:app"

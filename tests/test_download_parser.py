@@ -13,4 +13,18 @@ def test_parse_downloads_json() -> None:
     assert len(events) == 1
     assert events[0].action == "file_downloaded"
     assert events[0].details["attachment_name"] == "Invoice_88421.lnk"
-    assert len(events[0].details["sha256"]) == 64
+    assert any(tag.startswith("suspicious:") for tag in events[0].tags)
+
+
+def test_parse_chromium_downloads_sqlite() -> None:
+    history = Path(
+        "sample-evidence/case01/patient_zero/Users/jdoe/AppData/Local/Google/"
+        "Chrome/User Data/Default/History"
+    )
+    events = parse_downloads(history, case_id="CASE01")
+    assert len(events) == 1
+    assert events[0].details["attachment_name"] == "Invoice_88421.lnk"
+    assert "shortcut_download" in " ".join(events[0].warnings) or any(
+        "shortcut" in tag for tag in events[0].tags
+    )
+    assert events[0].details.get("url_chain")
