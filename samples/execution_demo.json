@@ -1,0 +1,26 @@
+{
+  "host": "HOST1",
+  "records": [
+    {
+      "timestamp": "2024-01-02T03:04:05Z",
+      "action": "process_start",
+      "image": "C:\\Windows\\Temp\\demo.exe",
+      "user": "user1",
+      "pid": "4200",
+      "ppid": "880",
+      "parent_image": "C:\\Windows\\explorer.exe",
+      "command_line": "demo.exe /quiet",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "timestamp": "2024-01-02T03:05:00Z",
+      "action": "process_start",
+      "image": "C:\\Windows\\System32\\notepad.exe",
+      "user": "user1",
+      "pid": "4301",
+      "ppid": "4200",
+      "parent_image": "C:\\Windows\\Temp\\demo.exe",
+      "command_line": "notepad.exe"
+    }
+  ]
+}
