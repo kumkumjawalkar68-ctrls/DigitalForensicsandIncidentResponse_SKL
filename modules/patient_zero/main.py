@@ -72,7 +72,13 @@ def run_patient_zero_directory(
         configure_module_logging(out / "logs", name="dfir")
 
     manifest = build_evidence_manifest(root, case_id=case_id)
-    warnings: list[str] = list(manifest.errors)
+    # Documentation sidecars (README.md) are recorded in the manifest but are not
+    # forensic parse failures — keep them out of the analyst warning stream.
+    warnings: list[str] = [
+        message
+        for message in manifest.errors
+        if not message.casefold().endswith(": unsupported evidence suffix: .md")
+    ]
     sources: list[str] = []
 
     visit_events, visit_warnings = parse_history_directory(root, case_id=case_id)

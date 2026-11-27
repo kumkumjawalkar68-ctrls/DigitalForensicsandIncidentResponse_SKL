@@ -81,6 +81,12 @@ def analyse_behaviour(
             continue
         process_timelines.setdefault(key, []).append(tl)
 
+    if orphan_events:
+        warnings.append(
+            f"{len(orphan_events)} endpoint event(s) could not be linked to a "
+            "reconstructed process (missing ProcessGuid/PID create context)."
+        )
+
     for key in process_timelines:
         process_timelines[key].sort(
             key=lambda item: item.timestamp_utc or datetime.min.replace(tzinfo=timezone.utc)

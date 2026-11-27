@@ -1,8 +1,9 @@
 # Patient Zero
 
 Reconstructs **potential** phishing / initial-access sequences from browser
-history, download history, and Windows shortcut metadata. Runs on macOS and
-Kali against Windows-origin forensic exports.
+history, download history, and Windows shortcut metadata, plus offline endpoint
+behaviour from exported Sysmon/Security EVTX (or lab XML/JSON). Runs on macOS
+and Kali against Windows-origin forensic exports.
 
 ## Commands
 

@@ -25,9 +25,10 @@ console = Console()
 app = typer.Typer(
     add_completion=False,
     help=(
-        "Patient Zero: phishing and initial-access reconstruction from browser, "
-        "download, and Windows LNK artefacts. Evidence is read-only and never executed. "
-        "Runs on macOS and Kali against Windows-origin forensic evidence."
+        "Patient Zero: phishing / initial-access reconstruction and offline Windows "
+        "endpoint behaviour analysis from browser history, downloads, LNK files, and "
+        "exported Sysmon/Security EVTX (or lab XML/JSON). Evidence is read-only and "
+        "never executed. Runs on macOS and Kali against Windows-origin forensic evidence."
     ),
 )
 
