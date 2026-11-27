@@ -7,14 +7,23 @@ from typing import Annotated, Optional
 
 import typer
 from rich.console import Console
+from rich.table import Table
 
 from pz import __version__
-from pz.core.store import EVIDENCE_KINDS, add_evidence, init_case, list_evidence, list_findings, list_timeline, load_case
+from pz.core.store import (
+    EVIDENCE_KINDS,
+    add_evidence,
+    init_case,
+    list_evidence,
+    list_findings,
+    list_timeline,
+    load_case,
+)
 from pz.errors import CloudUploadBlocked, ModuleNotReady, NoMatchError, PzError
 from pz.models.schemas import EvidenceKind
 from pz.modules.evidence_integrity import verify_evidence
-from pz.modules.execution_timeline import build_timeline
-from pz.modules.patient_zero import analyze_patient_zero
+from pz.modules.execution_timeline import build_timeline, correlate_timeline, filter_events
+from pz.modules.patient_zero import analyze_patient_zero, reconstruct_initial_access
 from pz.modules.ram_to_stix import refuse as refuse_ram
 from pz.modules.registry import MODULES
 from pz.modules.usb_auditor import refuse as refuse_usb
@@ -32,8 +41,14 @@ app = typer.Typer(
 )
 case_app = typer.Typer(no_args_is_help=True, help="Create and inspect a local case.")
 evidence_app = typer.Typer(no_args_is_help=True, help="Register evidence without opening it as a program.")
-timeline_app = typer.Typer(no_args_is_help=True, help="Build a UTC execution timeline.")
-patient_app = typer.Typer(no_args_is_help=True, help="Find the earliest observed process start.")
+timeline_app = typer.Typer(
+    no_args_is_help=True,
+    help="Timeline Constructor: correlate and reconstruct UTC forensic events.",
+)
+patient_app = typer.Typer(
+    no_args_is_help=True,
+    help="Patient Zero: phishing and initial-access reconstruction.",
+)
 report_app = typer.Typer(no_args_is_help=True, help="Write a local report. Upload stays off.")
 app.add_typer(case_app, name="case")
 app.add_typer(evidence_app, name="evidence")
@@ -154,11 +169,7 @@ def evidence_add(
 def evidence_verify(
     case_dir: Annotated[Path, typer.Argument(help="Case directory.")],
 ) -> None:
-    """Re-hash registered files and report missing or changed evidence.
-
-    Files are opened for reading only. They are never launched. A clean run
-    clears previous integrity findings for this module.
-    """
+    """Re-hash registered files and report missing or changed evidence."""
 
     def action() -> None:
         report = verify_evidence(case_dir)
@@ -202,6 +213,70 @@ def timeline_build(
     _guard(action)
 
 
+@timeline_app.command("show")
+def timeline_show(
+    case_dir: Annotated[Path, typer.Argument(help="Case directory.")],
+    action_filter: Annotated[
+        Optional[str],
+        typer.Option("--action", help="Only show this action, for example process_start."),
+    ] = None,
+    host: Annotated[Optional[str], typer.Option("--host", help="Only show this host.")] = None,
+    actor: Annotated[Optional[str], typer.Option("--actor", help="Only show this user.")] = None,
+    contains: Annotated[
+        Optional[str],
+        typer.Option("--contains", help="Match target, URL, attachment, or command text."),
+    ] = None,
+) -> None:
+    """Print the stored timeline as a table. Does not re-parse evidence."""
+
+    def action() -> None:
+        events = filter_events(
+            list_timeline(case_dir),
+            action=action_filter,
+            host=host,
+            actor=actor,
+            contains=contains,
+        )
+        table = Table(title="UTC timeline")
+        table.add_column("Time (UTC)")
+        table.add_column("Action")
+        table.add_column("Host")
+        table.add_column("Actor")
+        table.add_column("Target")
+        table.add_column("Source")
+        for event in events:
+            table.add_row(
+                event.timestamp_utc.isoformat(),
+                event.action,
+                event.host or "",
+                event.actor or "",
+                event.target or "",
+                event.source,
+            )
+        console.print(table)
+        console.print(f"Events shown: {len(events)}")
+
+    _guard(action)
+
+
+@timeline_app.command("correlate")
+def timeline_correlate(
+    case_dir: Annotated[Path, typer.Argument(help="Case directory.")],
+) -> None:
+    """Link parent/child processes and shared hashes on the stored timeline."""
+
+    def action() -> None:
+        result = correlate_timeline(case_dir)
+        if not result.links:
+            console.print("No correlation links found.")
+            return
+        for link in result.links:
+            console.print(f"{link.kind}: {link.summary}")
+        console.print(f"Links: {len(result.links)}")
+
+    _guard(action)
+
+
 @patient_app.command("analyze")
 def patient_zero_analyze(
     case_dir: Annotated[Path, typer.Argument(help="Case directory.")],
@@ -214,6 +289,33 @@ def patient_zero_analyze(
 
     def action() -> None:
         findings = analyze_patient_zero(case_dir, indicator)
+        for finding in findings:
+            console.print(f"{finding.severity}: {finding.title}")
+            console.print(finding.summary)
+
+    _guard(action)
+
+
+@patient_app.command("reconstruct")
+def patient_zero_reconstruct(
+    case_dir: Annotated[Path, typer.Argument(help="Case directory.")],
+    indicator: Annotated[
+        str,
+        typer.Option("--indicator", help="File name, full path, or SHA-256 of the process image."),
+    ],
+    lookback_hours: Annotated[
+        int,
+        typer.Option("--lookback-hours", help="Hours before execution to search for delivery stages."),
+    ] = 24,
+) -> None:
+    """Rebuild phishing / delivery stages leading to the earliest matching execution."""
+
+    def action() -> None:
+        findings = reconstruct_initial_access(
+            case_dir,
+            indicator,
+            lookback_hours=lookback_hours,
+        )
         for finding in findings:
             console.print(f"{finding.severity}: {finding.title}")
             console.print(finding.summary)

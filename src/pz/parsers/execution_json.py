@@ -1,16 +1,32 @@
-"""Read a synthetic execution log. This is lab data, not a Windows binary."""
+"""Read a synthetic execution / phishing lab log. This is lab data, not a binary."""
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
+from pz.core.ids import new_id
 from pz.core.timestamps import parse_utc
 from pz.core.values import clip, normalize_pid
 from pz.errors import ParseError
 from pz.models.schemas import EvidenceItem, TimelineEvent
 from pz.parsers.common import evidence_ref
 from pz.safety import redact_text
+
+# Optional lab fields copied into TimelineEvent.details when present.
+_DETAIL_KEYS = (
+    "sha256",
+    "pid",
+    "ppid",
+    "parent_image",
+    "command_line",
+    "email_from",
+    "email_subject",
+    "url",
+    "attachment_name",
+    "stage",
+    "delivery_method",
+)
 
 
 def parse_execution_json(path: Path, item: EvidenceItem) -> list[TimelineEvent]:
@@ -41,8 +57,6 @@ def _event_from_record(
     index: int,
     default_host: str,
 ) -> TimelineEvent:
-    from pz.core.ids import new_id
-
     timestamp = record.get("timestamp")
     action = record.get("action")
     image = record.get("image")
@@ -51,14 +65,24 @@ def _event_from_record(
 
     host = str(record.get("host") or default_host) or None
     user = str(record.get("user") or "") or None
-    command = redact_text(clip(record.get("command_line")))
-    details = {
-        "sha256": str(record.get("sha256") or ""),
-        "pid": normalize_pid(record.get("pid")),
-        "ppid": normalize_pid(record.get("ppid")),
-        "parent_image": str(record.get("parent_image") or ""),
-        "command_line": command,
+    details: dict[str, str] = {
+        "sha256": "",
+        "pid": "",
+        "ppid": "",
+        "parent_image": "",
+        "command_line": "",
     }
+    for key in _DETAIL_KEYS:
+        if key not in record:
+            continue
+        raw = record[key]
+        if key == "command_line":
+            details[key] = redact_text(clip(raw))
+        elif key in {"pid", "ppid"}:
+            details[key] = normalize_pid(raw)
+        else:
+            details[key] = clip(raw)
+
     return TimelineEvent(
         event_id=new_id("TL"),
         case_id=item.case_id,

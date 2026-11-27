@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "windows-incident-investigation-suite"
 version = "0.1.0"
-description = "Offline, read-only CLI for Windows incident investigation"
+description = "Modular offline DFIR CLI: Patient Zero, Timeline Constructor, and shared case foundation"
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"

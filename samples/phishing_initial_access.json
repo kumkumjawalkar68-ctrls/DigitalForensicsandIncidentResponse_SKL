@@ -1,0 +1,65 @@
+{
+  "host": "WORKSTATION01",
+  "records": [
+    {
+      "timestamp": "2024-03-10T08:00:00Z",
+      "action": "email_received",
+      "image": "C:\\Program Files\\Microsoft Office\\root\\Office16\\OUTLOOK.EXE",
+      "user": "jdoe",
+      "stage": "email_received",
+      "delivery_method": "phishing_email",
+      "email_from": "billing@vendor-secure-mail.example",
+      "email_subject": "Invoice 88421 - action required",
+      "attachment_name": "Invoice_88421.lnk"
+    },
+    {
+      "timestamp": "2024-03-10T08:12:00Z",
+      "action": "attachment_saved",
+      "image": "C:\\Users\\jdoe\\Downloads\\Invoice_88421.lnk",
+      "user": "jdoe",
+      "stage": "attachment_saved",
+      "attachment_name": "Invoice_88421.lnk",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "timestamp": "2024-03-10T08:13:30Z",
+      "action": "shortcut_opened",
+      "image": "C:\\Users\\jdoe\\Downloads\\Invoice_88421.lnk",
+      "user": "jdoe",
+      "stage": "shortcut_opened",
+      "attachment_name": "Invoice_88421.lnk",
+      "command_line": "C:\\Users\\jdoe\\AppData\\Local\\Temp\\update_client.exe"
+    },
+    {
+      "timestamp": "2024-03-10T08:13:45Z",
+      "action": "process_start",
+      "image": "C:\\Windows\\explorer.exe",
+      "user": "jdoe",
+      "pid": "1200",
+      "ppid": "700",
+      "parent_image": "C:\\Windows\\System32\\userinit.exe"
+    },
+    {
+      "timestamp": "2024-03-10T08:14:00Z",
+      "action": "process_start",
+      "image": "C:\\Users\\jdoe\\AppData\\Local\\Temp\\update_client.exe",
+      "user": "jdoe",
+      "pid": "4488",
+      "ppid": "1200",
+      "parent_image": "C:\\Windows\\explorer.exe",
+      "command_line": "update_client.exe --silent",
+      "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "stage": "execution"
+    },
+    {
+      "timestamp": "2024-03-10T08:14:20Z",
+      "action": "process_start",
+      "image": "C:\\Windows\\System32\\cmd.exe",
+      "user": "jdoe",
+      "pid": "4520",
+      "ppid": "4488",
+      "parent_image": "C:\\Users\\jdoe\\AppData\\Local\\Temp\\update_client.exe",
+      "command_line": "cmd.exe /c whoami"
+    }
+  ]
+}

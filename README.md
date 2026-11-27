@@ -1,10 +1,25 @@
 # Windows Incident Investigation Suite (`pz`)
 
-Offline, read-only CLI for defensive Windows incident investigation.
+Modular, offline, read-only Digital Forensics and Incident Response (DFIR) CLI
+for authorised investigations using forensic evidence files and controlled
+laboratory samples.
 
-Evidence files are hashed and parsed. They are **never launched**. Cloud upload
-is blocked unless an explicit future command enables it (this version always
-refuses network transfer).
+Evidence files are hashed and parsed. They are **never launched**. Suspicious
+binaries, attachments, and shortcut targets are treated as metadata only.
+
+## Modules
+
+| Module | Status | Purpose |
+|--------|--------|---------|
+| **Patient Zero** (`patient_zero`) | Implemented | Phishing and initial-access reconstruction |
+| **Timeline Constructor** (`timeline_constructor`) | Implemented | Forensic event correlation and UTC timeline reconstruction |
+| **Evidence integrity** | Implemented | Re-hash registered evidence |
+| **RAM to STIX** | Reserved | Future memory forensics / IOC → STIX |
+| **USB Auditor** | Reserved | Future USB activity / exfiltration review |
+| **Report** | Implemented | Offline markdown narrative |
+
+Reserved modules keep stable names and CLI entry points so they can be added
+later without redesigning the case store, schemas, or application shell.
 
 ## Requirements
 
@@ -20,46 +35,61 @@ source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 ```
 
-## Quick start
+## Quick start (phishing lab sample)
 
 ```bash
 pz version
 pz modules
-pz case init --name demo --out ./cases/demo
-pz evidence add ./cases/demo ./samples/execution_demo.json
-pz evidence verify ./cases/demo
-pz timeline build ./cases/demo
-pz patient-zero analyze ./cases/demo --indicator demo.exe
-pz report generate ./cases/demo
+
+pz case init --name phishing-lab --out ./cases/phishing-lab \
+  --description "Synthetic initial-access chain"
+
+pz evidence add ./cases/phishing-lab ./samples/phishing_initial_access.json
+pz evidence verify ./cases/phishing-lab
+
+pz timeline build ./cases/phishing-lab
+pz timeline show ./cases/phishing-lab
+pz timeline correlate ./cases/phishing-lab
+
+pz patient-zero analyze ./cases/phishing-lab --indicator update_client.exe
+pz patient-zero reconstruct ./cases/phishing-lab --indicator update_client.exe
+
+pz report generate ./cases/phishing-lab
 ```
 
-## Feature: evidence integrity verify
+## Architecture
 
-`pz evidence verify <case_dir>` re-reads every registered evidence path and
-compares the live SHA-256 (and size) to the values stored in the case database.
+```
+src/pz/
+  models/schemas.py     shared Case / Evidence / Timeline / Finding models
+  core/                 hashing, UTC timestamps, SQLite case store, IDs
+  parsers/              read-only EVTX / LNK / lab JSON parsers
+  modules/              patient_zero, timeline_constructor, reserved stubs
+  reports/              offline narrative generator
+  cli.py                Typer entry point (`pz`)
+```
 
-| Status   | Meaning                                      |
-|----------|----------------------------------------------|
-| `ok`     | Hash and size still match                    |
-| `changed`| File exists but digest or size differs       |
-| `missing`| Path is gone or is not a regular file        |
-| `unsafe` | Symlink or other safety refusal              |
+New modules should:
 
-Problems become findings under the `evidence_integrity` module. A clean run
-clears those findings so an old mismatch is not left behind after you restore
-the file.
-
-Exit code `2` means at least one problem was found.
+1. Register a `ModuleSpec` in `modules/registry.py`
+2. Read/write only through the shared schemas and case store
+3. Open evidence with the existing read-only parsers (never execute targets)
 
 ## Safety boundaries
 
 - No live malware execution
-- No credential collection
+- No launching of attachments, LNK targets, or process images under investigation
+- No credential collection beyond redacting obvious secrets already present in logs
 - No automatic remediation
-- No cloud upload of case data in this version
+- No cloud upload of case data in this version (`pz report upload` always refuses)
 
 ## Tests
 
 ```bash
 pytest
 ```
+
+## Sample data
+
+- `samples/execution_demo.json` — short process-start lab log
+- `samples/phishing_initial_access.json` — email → attachment → LNK → execution chain
