@@ -1,0 +1,20 @@
+{
+  "visits": [
+    {
+      "url": "https://vendor-secure-mail.example/invoice/88421",
+      "title": "Invoice portal",
+      "visit_time_utc": "2024-03-10T08:05:00Z",
+      "user": "jdoe",
+      "host": "WORKSTATION01",
+      "transition": "link"
+    },
+    {
+      "url": "https://vendor-secure-mail.example/files/Invoice_88421.lnk",
+      "title": "Download invoice",
+      "visit_time_utc": "2024-03-10T08:10:00Z",
+      "user": "jdoe",
+      "host": "WORKSTATION01",
+      "transition": "link"
+    }
+  ]
+}

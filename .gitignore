@@ -9,3 +9,7 @@ build/
 sample_case/open-case/
 cases/
 *.db
+reports/*
+!reports/.gitkeep
+diagrams/*
+!diagrams/.gitkeep

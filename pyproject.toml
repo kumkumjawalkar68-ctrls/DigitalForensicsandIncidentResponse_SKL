@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "windows-incident-investigation-suite"
-version = "0.1.0"
-description = "Modular offline DFIR CLI: Patient Zero, Timeline Constructor, and shared case foundation"
+version = "0.2.0"
+description = "Modular offline DFIR toolkit: Patient Zero, Timeline Constructor, shared foundation"
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
@@ -23,10 +23,14 @@ dev = ["pytest>=8.0"]
 
 [project.scripts]
 pz = "pz.cli:app"
+pz-patient-zero = "modules.patient_zero.cli:app"
+pz-timeline = "modules.timeline_constructor.cli:app"
 
 [tool.setuptools.packages.find]
-where = ["src"]
+where = ["src", "."]
+include = ["pz*", "common*", "modules*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = [".", "src"]
 addopts = "-q"

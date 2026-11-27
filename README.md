@@ -1,30 +1,24 @@
-# Windows Incident Investigation Suite (`pz`)
+# Digital Forensics and Incident Response Toolkit (`pz`)
 
-Modular, offline, read-only Digital Forensics and Incident Response (DFIR) CLI
-for authorised investigations using forensic evidence files and controlled
-laboratory samples.
+Modular, offline, read-only DFIR toolkit for authorised investigations using
+forensic evidence files and controlled laboratory samples.
 
-Evidence files are hashed and parsed. They are **never launched**. Suspicious
-binaries, attachments, and shortcut targets are treated as metadata only.
+Evidence is hashed and parsed. Suspicious files are **never executed**.
 
-## Modules
+## Workspace check
 
-| Module | Status | Purpose |
+- Root folder: `DigitalForensicsandIncidentResponse_SKL`
+- Existing `src/pz/` CLI and modules are preserved
+- Shared architecture packages live at the repository root (`common/`, `modules/`)
+
+## Module status
+
+| Module | Status | Package |
 |--------|--------|---------|
-| **Patient Zero** (`patient_zero`) | Implemented | Phishing and initial-access reconstruction |
-| **Timeline Constructor** (`timeline_constructor`) | Implemented | Forensic event correlation and UTC timeline reconstruction |
-| **Evidence integrity** | Implemented | Re-hash registered evidence |
-| **RAM to STIX** | Reserved | Future memory forensics / IOC → STIX |
-| **USB Auditor** | Reserved | Future USB activity / exfiltration review |
-| **Report** | Implemented | Offline markdown narrative |
-
-Reserved modules keep stable names and CLI entry points so they can be added
-later without redesigning the case store, schemas, or application shell.
-
-## Requirements
-
-- Python 3.12+
-- macOS or Windows
+| Patient Zero | Implemented | `modules/patient_zero/` |
+| Timeline Constructor | Implemented | `modules/timeline_constructor/` |
+| RAM to STIX | Reserved | `modules/ram_to_stix/` |
+| USB Auditor | Reserved | `modules/usb_auditor/` |
 
 ## Install
 
@@ -35,61 +29,50 @@ source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 ```
 
-## Quick start (phishing lab sample)
+## Architecture packages
 
 ```bash
-pz version
-pz modules
+# Patient Zero (browser / downloads / shortcuts — read-only)
+pz-patient-zero \
+  --indicator Invoice_88421.lnk \
+  --browser-history sample-evidence/browser_visits.json \
+  --downloads sample-evidence/downloads.json \
+  --report reports/patient_zero.md
 
-pz case init --name phishing-lab --out ./cases/phishing-lab \
-  --description "Synthetic initial-access chain"
+# Timeline Constructor
+pz-timeline \
+  samples/phishing_initial_access.json \
+  sample-evidence/browser_visits.json \
+  sample-evidence/downloads.json \
+  --report reports/timeline.md
+```
 
+## Preserved case CLI (`pz`)
+
+```bash
+pz case init --name phishing-lab --out ./cases/phishing-lab
 pz evidence add ./cases/phishing-lab ./samples/phishing_initial_access.json
-pz evidence verify ./cases/phishing-lab
-
 pz timeline build ./cases/phishing-lab
-pz timeline show ./cases/phishing-lab
-pz timeline correlate ./cases/phishing-lab
-
-pz patient-zero analyze ./cases/phishing-lab --indicator update_client.exe
 pz patient-zero reconstruct ./cases/phishing-lab --indicator update_client.exe
-
 pz report generate ./cases/phishing-lab
 ```
 
-## Architecture
+## Documentation
 
-```
-src/pz/
-  models/schemas.py     shared Case / Evidence / Timeline / Finding models
-  core/                 hashing, UTC timestamps, SQLite case store, IDs
-  parsers/              read-only EVTX / LNK / lab JSON parsers
-  modules/              patient_zero, timeline_constructor, reserved stubs
-  reports/              offline narrative generator
-  cli.py                Typer entry point (`pz`)
-```
-
-New modules should:
-
-1. Register a `ModuleSpec` in `modules/registry.py`
-2. Read/write only through the shared schemas and case store
-3. Open evidence with the existing read-only parsers (never execute targets)
+- `docs/architecture.md`
+- `docs/evidence_handling.md`
+- `docs/patient_zero.md`
+- `docs/timeline_constructor.md`
 
 ## Safety boundaries
 
 - No live malware execution
 - No launching of attachments, LNK targets, or process images under investigation
-- No credential collection beyond redacting obvious secrets already present in logs
 - No automatic remediation
-- No cloud upload of case data in this version (`pz report upload` always refuses)
+- Offline reports by default
 
 ## Tests
 
 ```bash
 pytest
 ```
-
-## Sample data
-
-- `samples/execution_demo.json` — short process-start lab log
-- `samples/phishing_initial_access.json` — email → attachment → LNK → execution chain
