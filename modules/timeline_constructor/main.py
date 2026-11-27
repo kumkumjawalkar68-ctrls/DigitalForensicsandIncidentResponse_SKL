@@ -34,6 +34,7 @@ def build_timeline(
     *,
     case_id: str = "",
     report_path: Path | None = None,
+    source_timezone: str | None = None,
 ) -> TimelineBuildResult:
     """Ingest evidence paths into a correlated UTC timeline.
 
@@ -41,13 +42,14 @@ def build_timeline(
         paths: Evidence files to parse read-only.
         case_id: Optional case identifier.
         report_path: Optional local markdown output path.
+        source_timezone: Optional IANA timezone for naive timestamps.
 
     Returns:
         Normalized events, correlation links, findings, and optional report path.
     """
 
     raw = ingest_many(paths, case_id=case_id)
-    events = normalize_events(raw)
+    events = normalize_events(raw, source_timezone=source_timezone)
     links = correlate_events(events)
     findings = findings_from_links(links, events)
     written: Path | None = None

@@ -116,6 +116,8 @@ def _target(info: dict[str, object]) -> str:
 
 
 def _coerce_time(value: object) -> datetime:
+    # Shortcut header times are Windows FILETIME-based and defined in UTC.
+    # assume_utc=True records that assumption explicitly rather than inventing a zone.
     if isinstance(value, datetime):
-        return ensure_utc(value)
+        return ensure_utc(value, assume_utc=True)
     return parse_utc(str(value))

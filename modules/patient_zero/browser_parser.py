@@ -118,21 +118,26 @@ def _parse_chromium_history(handle: EvidenceHandle, *, case_id: str) -> list[Tim
                 f"{handle.path.name} is not a supported Chromium History database: {exc}"
             ) from exc
 
-        for index, row in enumerate(rows):
-            # Chromium stores microseconds since 1601-01-01 UTC.
-            from datetime import datetime, timedelta, timezone
+        from common.timestamps import chromium_to_utc
 
-            epoch = datetime(1601, 1, 1, tzinfo=timezone.utc)
-            stamp = epoch + timedelta(microseconds=int(row["visit_time"]))
+        for index, row in enumerate(rows):
+            stamp = chromium_to_utc(int(row["visit_time"]))
             url = str(row["url"] or "")
             events.append(
                 TimelineEvent(
                     event_id=f"TL-{uuid4().hex[:12]}",
                     case_id=case_id,
+                    timestamp_original=str(row["visit_time"]),
                     timestamp_utc=stamp,
+                    timestamp_precision="microsecond",
+                    timezone_status="known",
                     source="browser_history",
+                    artifact_type="chromium_history",
                     action="url_visited",
+                    event_type="url_visited",
                     target=url,
+                    source_path=str(handle.path),
+                    evidence_hash=handle.sha256,
                     evidence_refs=[_ref(handle, f"visit:{index}")],
                     details={"title": str(row["title"] or ""), "url": url},
                 )

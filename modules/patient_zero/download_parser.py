@@ -115,20 +115,27 @@ def _parse_chromium_downloads(handle: EvidenceHandle, *, case_id: str) -> list[T
                 f"{handle.path.name} has no supported downloads table: {exc}"
             ) from exc
 
-        from datetime import datetime, timedelta, timezone
+        from common.timestamps import chromium_to_utc
 
-        epoch = datetime(1601, 1, 1, tzinfo=timezone.utc)
         for index, row in enumerate(rows):
             target = str(row["target_path"] or "")
-            stamp = epoch + timedelta(microseconds=int(row["start_time"] or 0))
+            raw_ticks = int(row["start_time"] or 0)
+            stamp = chromium_to_utc(raw_ticks)
             events.append(
                 TimelineEvent(
                     event_id=f"TL-{uuid4().hex[:12]}",
                     case_id=case_id,
+                    timestamp_original=str(raw_ticks),
                     timestamp_utc=stamp,
+                    timestamp_precision="microsecond",
+                    timezone_status="known",
                     source="download_history",
+                    artifact_type="chromium_downloads",
                     action="file_downloaded",
+                    event_type="file_downloaded",
                     target=target,
+                    source_path=str(handle.path),
+                    evidence_hash=handle.sha256,
                     evidence_refs=[_ref(handle, f"download:{index}")],
                     details={
                         "url": str(row["tab_url"] or ""),

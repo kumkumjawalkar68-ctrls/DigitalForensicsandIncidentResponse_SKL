@@ -32,10 +32,24 @@ def build(
         Optional[Path],
         typer.Option("--report", help="Optional local markdown report path."),
     ] = None,
+    source_timezone: Annotated[
+        Optional[str],
+        typer.Option(
+            "--source-timezone",
+            help=(
+                "IANA timezone for timezone-naive source timestamps "
+                "(example: Asia/Kolkata). Not applied when timestamps already include a zone."
+            ),
+        ),
+    ] = None,
 ) -> None:
     """Ingest evidence, normalize a UTC timeline, and correlate events."""
 
-    result = build_timeline(evidence, report_path=report)
+    result = build_timeline(
+        evidence,
+        report_path=report,
+        source_timezone=source_timezone,
+    )
     table = Table(title="UTC timeline")
     table.add_column("Time (UTC)")
     table.add_column("Action")
